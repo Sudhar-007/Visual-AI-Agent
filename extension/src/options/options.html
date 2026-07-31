@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Visual AI Agent — Settings</title>
+    <link rel="stylesheet" href="../shared/ui.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="brand">
+        <img src="../../icons/icon-48.png" alt="" />
+        <div>
+          <h1>Visual AI Agent</h1>
+          <p>Settings and data controls · <span class="pill off" id="state-pill">Loading…</span></p>
+        </div>
+      </div>
+
+      <section class="card">
+        <h2>Connection</h2>
+        <p>The agent server that stores your timeline.</p>
+        <div class="field">
+          <label for="server-url">Server URL</label>
+          <input id="server-url" type="url" spellcheck="false" />
+        </div>
+        <div class="actions">
+          <button id="reconnect-btn">Re-enroll this browser</button>
+          <button id="test-btn">Test connection</button>
+        </div>
+        <p class="status-line" id="conn-status"></p>
+      </section>
+
+      <section class="card">
+        <h2>Capture</h2>
+        <div class="field">
+          <label for="capture-mode">Mode</label>
+          <select id="capture-mode">
+            <option value="screenshots">Screenshots and activity</option>
+            <option value="metadata">Activity only — no pixels ever leave this browser</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="capture-interval">Heartbeat (seconds)</label>
+            <input id="capture-interval" type="number" min="30" max="1800" step="10" />
+            <span class="help">Chrome enforces a 30s floor on alarms.</span>
+          </div>
+          <div class="field">
+            <label for="min-gap">Minimum gap (seconds)</label>
+            <input id="min-gap" type="number" min="1" max="600" step="1" />
+            <span class="help">Floor between any two captures.</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="max-width">Max width (px)</label>
+            <input id="max-width" type="number" min="320" max="3840" step="80" />
+          </div>
+          <div class="field">
+            <label for="jpeg-quality">JPEG quality</label>
+            <input id="jpeg-quality" type="number" min="0.1" max="1" step="0.05" />
+          </div>
+          <div class="field">
+            <label for="dedup-threshold">Dedup threshold</label>
+            <input id="dedup-threshold" type="number" min="0" max="32" step="1" />
+            <span class="help">Higher skips more near-identical screens.</span>
+          </div>
+        </div>
+
+        <label class="check">
+          <input type="checkbox" id="blur-enabled" />
+          <span>Blur screenshots before upload — readable enough to recognise the app, not to read the text.</span>
+        </label>
+        <div class="field" id="blur-radius-field">
+          <label for="blur-radius">Blur radius (px)</label>
+          <input id="blur-radius" type="number" min="1" max="30" step="1" />
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Excluded sites</h2>
+        <p>Pages matching these are invisible to the agent — no screenshot, no event, not even the domain.</p>
+        <div class="field">
+          <label for="denylist">Your rules, one per line</label>
+          <textarea id="denylist" spellcheck="false" placeholder="example.com&#10;*.internal.company.com&#10;reddit.com/r/private"></textarea>
+          <span class="help">A rule for <code>example.com</code> also covers its subdomains.</span>
+        </div>
+
+        <label class="check">
+          <input type="checkbox" id="use-defaults" />
+          <span>Also use the built-in list of banking, health, and password-manager domains.</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="block-sensitive-paths" />
+          <span>Skip login, checkout, and password-reset pages on any site.</span>
+        </label>
+
+        <div class="field">
+          <label for="test-url">Check a URL against your rules</label>
+          <input id="test-url" type="text" placeholder="https://chase.com/account" spellcheck="false" />
+          <span class="help" id="test-url-result"></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Your data</h2>
+        <p>Everything is stored on the server you run. These act on it directly.</p>
+        <div class="actions">
+          <button id="export-btn">Export everything as JSON</button>
+          <button class="danger" id="wipe-btn">Delete everything</button>
+        </div>
+        <p class="note">
+          Deleting removes every event, screenshot, and analysis for this browser from the database
+          and unlinks the image files from disk. It cannot be undone.
+        </p>
+        <p class="status-line" id="data-status"></p>
+      </section>
+
+      <div class="actions">
+        <button class="primary" id="save-btn">Save settings</button>
+        <span class="status-line" id="save-status"></span>
+      </div>
+    </div>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
