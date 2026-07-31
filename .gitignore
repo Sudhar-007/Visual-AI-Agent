@@ -1,0 +1,26 @@
+node_modules/
+dist/
+coverage/
+
+# Local environment — never commit real API keys
+.env
+.env.local
+*.local.json
+
+# Captured screenshots and any exported user data stay on the machine
+server/data/
+*.sqlite
+*.sqlite-journal
+exports/
+
+# Editor / OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
