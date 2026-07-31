@@ -1,9 +1,20 @@
 /** Presentation helpers. No DOM, no fetch — just values in, strings out. */
 
+/**
+ * Durations are shown at the coarsest unit that still carries information.
+ *
+ * Rounding straight to minutes made every short session read "0m", so a chart
+ * could show three bars of visibly different lengths all labelled 0m — and the
+ * headline total disagreed with the categories beneath it. Below a minute the
+ * only honest unit is seconds.
+ */
 export function formatDuration(ms) {
-  if (!ms || ms < 1000) return '0m';
+  if (!ms || ms < 1000) return '0s';
 
-  const totalMinutes = Math.round(ms / 60_000);
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 60) return `${seconds}s`;
+
+  const totalMinutes = Math.round(seconds / 60);
   if (totalMinutes < 60) return `${totalMinutes}m`;
 
   const hours = Math.floor(totalMinutes / 60);
