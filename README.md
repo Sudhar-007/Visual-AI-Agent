@@ -154,7 +154,7 @@ Details and threat model in [`docs/PRIVACY.md`](docs/PRIVACY.md).
 ## Tests
 
 ```bash
-cd server && npm test          # 154 tests
+cd server && npm test          # 172 tests
 ```
 
 Unit tests run anywhere. Integration tests need Postgres and **self-skip** when it is unreachable, so
@@ -169,6 +169,99 @@ tests/integration/  ingest API, cross-device isolation, analysis worker, quota a
 
 The extension's pure modules are tested from the server's vitest because they have no build step and
 no dependencies — one `npm test` covers the whole project.
+
+---
+
+## Bugs found and fixed
+
+Real defects hit while building this and during first use. Each is listed with what it looked like,
+what actually caused it, and what now stops it coming back — several were only caught because
+something was *used*, not because a test was written for it.
+
+### The Connect button that wasn't broken
+
+**Symptom.** The dashboard's login gate rendered fine, but clicking **Connect** appeared to do
+nothing at all — no navigation, no error, no visible change.
+
+**Cause.** Nothing to do with the button. The click fired, the token validated, and the dashboard
+rendered correctly *behind the gate*. The `hidden` attribute is implemented by the browser's default
+stylesheet as `display: none`, and **any author `display` rule outranks it**. `.gate` set
+`display: grid`, so `gate.hidden = true` was silently a no-op — and since `.gate` is `min-height:
+100vh`, it stayed on screen covering a fully working page.
+
+The same bug was in the extension popup, where `.panel { display: flex }` meant the enrollment form
+and the main panel would have rendered on top of each other.
+
+**Fix.** Declare `[hidden] { display: none !important }` in every stylesheet, restoring the
+attribute's meaning rather than renaming the state into a CSS class — so the markup keeps expressing
+initial visibility.
+
+**Prevention.** `tests/unit/hidden-attribute.test.js` asserts that every page toggling `hidden` ships
+a stylesheet that neutralises it. Verified by reverting the fix and watching the test fail. This is
+the instructive one: the pre-release checks confirmed every element existed and every id resolved,
+but *nothing asserted that hiding something had any effect*.
+
+### Every short session displayed as "0m"
+
+**Symptom.** "Time by site" showed three bars of visibly different lengths, all labelled **0m** — and
+the headline "Time tracked 3m" disagreed with the categories beneath it (2m + 0m).
+
+**Cause.** `formatDuration` rounded straight to whole minutes, so anything under ~30 seconds
+collapsed to zero while the bar still rendered proportionally.
+
+**Fix.** Show seconds below a minute. **Prevention.** `tests/unit/format.test.js`, including a
+monotonicity check across the unit boundaries where an off-by-one would let 61s render as less
+than 59s.
+
+### Calendar dates shifted a day backwards
+
+**Symptom.** A quota counter written as `2026-07-31` read back as `2026-07-30T18:30:00Z`.
+
+**Cause.** `node-postgres` parses a bare `date` column into a JS `Date` at *local* midnight. In any
+timezone east of UTC (IST here, +5:30) serializing that moves the day backwards. The daily API budget
+is keyed on calendar day, so this would have silently split one day's quota across two rows.
+
+**Fix.** A type parser keeping `date` columns as strings — they are calendar days for accounting, not
+instants. Found because a test assertion disagreed with leftover data from an earlier run.
+
+### Windows drive paths broke the migration runner
+
+**Symptom.** `npm run migrate` exited silently without applying anything.
+
+**Cause.** The "is this file the entry point?" check compared `import.meta.url` against a
+hand-built `file://` + `process.argv[1]` string. On Windows that produces `file://E:/...` while
+`import.meta.url` is `file:///E:/...` — three slashes, not two — so the comparison never matched.
+
+**Fix.** Use `pathToFileURL()` instead of string concatenation.
+
+### Parallel tests stole each other's frames
+
+**Symptom.** An analysis test intermittently failed to find the frame it had just created.
+
+**Cause.** Not a test bug — it surfaced a real design property. `claimPendingFrame` deliberately
+claims the oldest pending frame across **all** devices, because one worker serves every enrolled
+browser. Vitest runs files in parallel by default, so two suites sharing one database raced for the
+same queue.
+
+**Fix.** `fileParallelism: false` for the DB-backed suites, and the test now looks its frame up by id
+rather than claiming from the queue. The production behaviour was correct and was left alone.
+
+### A test that was wrong, not the code
+
+**Symptom.** A test expected `404` from an unknown `/api/v1` route and got `401`.
+
+**Cause.** Authentication runs before route matching, so an unauthenticated caller cannot probe which
+endpoints exist. That is a deliberate property, not a defect.
+
+**Fix.** The assertion was corrected to document the real behaviour — 401 without a token, 404 once
+authenticated — rather than changing working code to satisfy a wrong test.
+
+### A 404 on every page load
+
+**Symptom.** `GET /favicon.ico 404` in the console on an otherwise clean page.
+
+**Cause.** No favicon. **Fix.** Added one, reusing the extension's mark so the dashboard tab is
+recognisable beside the toolbar icon.
 
 ---
 
