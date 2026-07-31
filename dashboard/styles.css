@@ -68,6 +68,16 @@
   box-sizing: border-box;
 }
 
+/**
+ * The `hidden` attribute is implemented by the UA stylesheet as `display: none`,
+ * which ANY author `display` rule outranks. `.gate` sets `display: grid`, so
+ * `gate.hidden = true` did nothing and the 100vh gate stayed on screen covering
+ * the loaded dashboard. Restore the attribute's meaning globally.
+ */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: var(--plane);
