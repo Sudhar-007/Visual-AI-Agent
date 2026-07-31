@@ -42,8 +42,10 @@ function render(status) {
     : 'Nothing is being captured or uploaded.';
 
   $('pending-events').textContent = String(pendingEvents ?? 0);
+  $('pending-frames').textContent = String(status.pendingFrames ?? 0);
   $('capture-mode').textContent =
     settings.captureMode === 'metadata' ? 'Metadata' : 'Screenshots';
+  $('capture-btn').disabled = !active || settings.captureMode === 'metadata';
 
   $('dashboard-btn').dataset.url = settings.serverUrl;
 }
@@ -86,13 +88,43 @@ $('tracking-toggle').addEventListener('click', async () => {
   }
 });
 
+// Surfacing the "why not" reasons makes the dedup and gap logic legible instead
+// of looking like the button silently did nothing.
+const CAPTURE_REASONS = {
+  duplicate: 'Screen unchanged — skipped to save quota.',
+  too_soon: 'Captured very recently; try again in a moment.',
+  metadata_only: 'Metadata-only mode; screenshots are off.',
+  no_capturable_tab: 'This page cannot be captured.',
+  capture_failed: 'Chrome refused the capture.',
+  inactive: 'Recording is paused.',
+};
+
+$('capture-btn').addEventListener('click', async () => {
+  const button = $('capture-btn');
+  button.disabled = true;
+  showError('action-error', '');
+  try {
+    const result = await send(MSG.CAPTURE_NOW);
+    if (!result?.captured) {
+      showError('action-error', CAPTURE_REASONS[result?.reason] ?? 'Nothing captured.');
+    }
+    await refresh();
+  } catch (err) {
+    showError('action-error', err.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
 $('sync-btn').addEventListener('click', async () => {
   const button = $('sync-btn');
   button.disabled = true;
   showError('action-error', '');
   try {
     const result = await send(MSG.SYNC_NOW);
-    if (result?.error) showError('action-error', `Sync incomplete: ${result.error}`);
+    // syncAll drains events and frames independently; either half can stall.
+    const stalled = result?.events?.error ?? result?.frames?.error;
+    if (stalled) showError('action-error', `Sync incomplete: ${stalled}`);
     await refresh();
   } catch (err) {
     showError('action-error', err.message);

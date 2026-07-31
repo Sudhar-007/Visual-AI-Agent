@@ -1,9 +1,12 @@
 import { ALARMS, MIN_ALARM_MINUTES, MSG } from '../shared/constants.js';
 import { getSettings, saveSettings, isTrackingActive } from '../shared/settings.js';
 import { api } from '../shared/api.js';
-import { flushEvents, outboxSize } from './outbox.js';
+import { outboxSize } from './outbox.js';
 import { registerTrackerListeners, recordInteraction } from './tracker.js';
 import { refreshIndicator, ensureSession, closeSession } from './state.js';
+import { captureFrame } from './capture.js';
+import { syncAll } from './sync.js';
+import { queueStats } from './frame-queue.js';
 
 /**
  * MV3 service workers are torn down after ~30s idle and restarted on the next
@@ -17,10 +20,14 @@ import { refreshIndicator, ensureSession, closeSession } from './state.js';
  */
 
 registerTrackerListeners({
-  onSignificantChange: () => {
-    // The capture pipeline hooks in here; on this branch a significant change
-    // only refreshes the indicator.
-    refreshIndicator().catch(() => {});
+  onSignificantChange: ({ reason }) => {
+    // Event-driven capture. This is what makes the agent feel responsive
+    // despite the 30s alarm floor: switching tabs or finishing a navigation
+    // triggers a frame immediately, subject to the minimum gap in
+    // shouldCapture().
+    captureFrame(reason).catch((err) =>
+      console.warn('[visual-ai-agent] capture failed', err.message),
+    );
   },
 });
 
@@ -59,11 +66,14 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   }
 
   if (alarm.name === ALARMS.SYNC) {
-    await flushEvents();
+    await syncAll();
   }
 
   if (alarm.name === ALARMS.HEARTBEAT) {
     await ensureSession();
+    // Catches the case the event listeners cannot: sitting on one long page,
+    // reading, with no tab switch or navigation to react to.
+    await captureFrame('heartbeat');
     await refreshIndicator();
   }
 });
@@ -72,11 +82,15 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 const handlers = {
   [MSG.GET_STATUS]: async () => {
     const settings = await getSettings();
+    const frames = await queueStats();
     return {
+      // The token is never handed back to a UI page; only whether one exists.
       settings: { ...settings, token: settings.token ? '••••' : null },
       enrolled: Boolean(settings.token && settings.deviceId),
       active: isTrackingActive(settings),
       pendingEvents: await outboxSize(),
+      pendingFrames: frames.count,
+      queuedBytes: frames.bytes,
     };
   },
 
@@ -99,7 +113,9 @@ const handlers = {
     return { deviceId: result.deviceId };
   },
 
-  [MSG.SYNC_NOW]: async () => flushEvents(),
+  [MSG.SYNC_NOW]: async () => syncAll(),
+
+  [MSG.CAPTURE_NOW]: async () => captureFrame('manual'),
 
   [MSG.INTERACTION]: async (payload, sender) => {
     await recordInteraction(payload, sender);
