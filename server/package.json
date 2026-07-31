@@ -11,6 +11,8 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "migrate": "node src/db/migrate.js",
+    "seed": "node scripts/seed-demo.js",
+    "seed:reset": "node scripts/seed-demo.js --reset",
     "db:up": "docker compose up -d db",
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && docker compose up -d db",
