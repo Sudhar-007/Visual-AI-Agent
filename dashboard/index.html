@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Visual AI Agent — Activity</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="viz-root">
+    <!-- Shown until a device token is present. -->
+    <div class="gate" id="gate" hidden>
+      <div class="gate-card">
+        <h1>Connect to your timeline</h1>
+        <p>
+          Paste the device token from the extension, or open this dashboard using the
+          <strong>Open dashboard</strong> button in the extension popup — it carries the token for you.
+        </p>
+        <label for="token-input">Device token</label>
+        <input id="token-input" type="password" spellcheck="false" autocomplete="off" />
+        <button class="primary" id="token-btn">Connect</button>
+        <p class="err" id="gate-error" hidden></p>
+      </div>
+    </div>
+
+    <div class="app" id="app" hidden>
+      <header class="topbar">
+        <div class="identity">
+          <span class="mark" aria-hidden="true"></span>
+          <div>
+            <h1>Activity timeline</h1>
+            <p class="sub" id="device-line">—</p>
+          </div>
+        </div>
+
+        <!-- Filters live in one row above the charts. -->
+        <div class="filters" role="group" aria-label="Time range">
+          <button class="range" data-range="today" aria-pressed="true">Today</button>
+          <button class="range" data-range="24h" aria-pressed="false">24 hours</button>
+          <button class="range" data-range="7d" aria-pressed="false">7 days</button>
+          <button class="range" data-range="all" aria-pressed="false">All</button>
+          <button id="signout-btn" class="ghost">Sign out</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="tiles" id="tiles" aria-label="Summary"></section>
+
+        <div class="grid">
+          <section class="card">
+            <h2>Time by category</h2>
+            <p class="card-sub">Estimated from frame intervals, capped at two minutes each.</p>
+            <div id="category-chart" class="chart"></div>
+          </section>
+
+          <section class="card">
+            <h2>Time by site</h2>
+            <p class="card-sub">Measured from how long each tab actually held focus.</p>
+            <div id="domain-chart" class="chart"></div>
+          </section>
+        </div>
+
+        <section class="card">
+          <h2>When you were active</h2>
+          <p class="card-sub">Frames captured per hour of the day.</p>
+          <div id="hour-chart" class="chart"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Timeline</h2>
+              <p class="card-sub" id="timeline-sub">What the vision model saw, newest first.</p>
+            </div>
+            <label class="inline-field">
+              <span>Category</span>
+              <select id="category-filter"><option value="">All</option></select>
+            </label>
+          </div>
+          <div id="timeline" class="timeline"></div>
+          <div class="more">
+            <button id="more-btn" hidden>Load more</button>
+            <p class="empty" id="timeline-empty" hidden>
+              Nothing captured in this range yet. Make sure recording is on in the extension.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <div class="tooltip" id="tooltip" role="status" aria-live="polite" hidden></div>
+    </div>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
