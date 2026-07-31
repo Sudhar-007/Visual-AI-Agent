@@ -5,6 +5,7 @@ import { config } from './config.js';
 import { ping } from './db/pool.js';
 import { createLogger } from './logger.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
+import { createApiRouter } from './routes/index.js';
 
 const log = createLogger('http');
 
@@ -61,6 +62,8 @@ export function createApp() {
       uptimeSeconds: Math.round(process.uptime()),
     });
   });
+
+  app.use('/api/v1', createApiRouter());
 
   // Dashboard is plain static assets; no build step to run before it works.
   app.use(express.static(path.join(config.repoRoot, 'dashboard'), { index: 'index.html' }));
