@@ -8,6 +8,12 @@ const log = createLogger('db');
 // into JSON responses as "42" instead of 42. Our counts are far below 2^53.
 pg.types.setTypeParser(pg.types.builtins.INT8, (value) => Number(value));
 
+// A bare `date` (provider_usage.day) is parsed into a JS Date at *local*
+// midnight, so serializing it shifts the day backwards in any timezone east of
+// UTC — "2026-07-31" comes back as 2026-07-30T18:30:00Z in IST. These are
+// calendar days for quota accounting, not instants; keep them as strings.
+pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value);
+
 export const pool = new pg.Pool({
   connectionString: config.db.url,
   max: config.db.poolMax,
