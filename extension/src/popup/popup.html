@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Visual AI Agent</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <h1>Visual AI Agent</h1>
+        <p class="status" id="status">Loading…</p>
+      </div>
+    </header>
+
+    <!-- Shown until the extension has a device token. -->
+    <section class="panel" id="enroll-panel" hidden>
+      <p class="hint">Connect to your local agent server to get started.</p>
+      <label for="server-url">Server URL</label>
+      <input id="server-url" type="url" value="http://localhost:8080" spellcheck="false" />
+      <label for="device-name">Device name</label>
+      <input id="device-name" type="text" value="Chrome" spellcheck="false" />
+      <button class="primary" id="enroll-btn">Connect</button>
+      <p class="error" id="enroll-error" hidden></p>
+    </section>
+
+    <!-- Shown once enrolled. -->
+    <section class="panel" id="main-panel" hidden>
+      <div class="toggle-row">
+        <div>
+          <strong id="toggle-label">Recording</strong>
+          <p class="hint" id="toggle-hint">Capturing your activity.</p>
+        </div>
+        <button
+          class="switch"
+          id="tracking-toggle"
+          role="switch"
+          aria-checked="false"
+          aria-labelledby="toggle-label"
+        >
+          <span class="knob"></span>
+        </button>
+      </div>
+
+      <dl class="stats">
+        <div><dt>Queued events</dt><dd id="pending-events">0</dd></div>
+        <div><dt>Mode</dt><dd id="capture-mode">—</dd></div>
+      </dl>
+
+      <div class="actions">
+        <button id="sync-btn">Sync now</button>
+        <button id="dashboard-btn">Open dashboard</button>
+      </div>
+      <p class="error" id="action-error" hidden></p>
+    </section>
+
+    <footer class="footer">
+      <p>Runs only while you allow it. Nothing is captured in incognito.</p>
+    </footer>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
