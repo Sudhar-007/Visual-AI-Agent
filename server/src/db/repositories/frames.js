@@ -1,15 +1,21 @@
 import { query } from '../pool.js';
 
+/**
+ * `frame.id` is supplied by the caller so the on-disk filename can be derived
+ * before the row exists. Returns null when the client re-sent a frame we already
+ * have, which lets the route skip writing the image a second time.
+ */
 export async function insertFrame(deviceId, frame) {
   const { rows } = await query(
     `INSERT INTO frames (
-        device_id, session_id, client_id, ts, url, domain, title,
+        id, device_id, session_id, client_id, ts, url, domain, title,
         width, height, bytes, phash, storage_path, blurred, capture_reason
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
      ON CONFLICT (device_id, client_id) DO NOTHING
      RETURNING id, ts, analysis_state`,
     [
+      frame.id,
       deviceId,
       frame.sessionId ?? null,
       frame.clientId,
