@@ -76,5 +76,7 @@ export const api = {
 
   summary: (settings) => request(settings, '/stats/summary'),
 
+  export: (settings) => request(settings, '/export'),
+
   wipe: (settings) => request(settings, '/data', { method: 'DELETE' }),
 };

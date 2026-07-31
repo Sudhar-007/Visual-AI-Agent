@@ -1,12 +1,12 @@
 import { ALARMS, MIN_ALARM_MINUTES, MSG } from '../shared/constants.js';
 import { getSettings, saveSettings, isTrackingActive } from '../shared/settings.js';
 import { api } from '../shared/api.js';
-import { outboxSize } from './outbox.js';
+import { outboxSize, clearOutbox } from './outbox.js';
 import { registerTrackerListeners, recordInteraction } from './tracker.js';
 import { refreshIndicator, ensureSession, closeSession } from './state.js';
 import { captureFrame } from './capture.js';
 import { syncAll } from './sync.js';
-import { queueStats } from './frame-queue.js';
+import { queueStats, clearFrames } from './frame-queue.js';
 
 /**
  * MV3 service workers are torn down after ~30s idle and restarted on the next
@@ -31,9 +31,18 @@ registerTrackerListeners({
   },
 });
 
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   await refreshIndicator();
   await scheduleAlarms();
+
+  // On a fresh install, open the consent page immediately. Nothing is recorded
+  // until the user works through it — the extension is inert until then.
+  if (reason === 'install') {
+    const settings = await getSettings();
+    if (!settings.consentGranted) {
+      await chrome.tabs.create({ url: chrome.runtime.getURL('src/onboarding/onboarding.html') });
+    }
+  }
 });
 
 chrome.runtime.onStartup.addListener(async () => {
@@ -111,6 +120,46 @@ const handlers = {
     await saveSettings({ deviceId: result.deviceId, token: result.token });
     await refreshIndicator();
     return { deviceId: result.deviceId };
+  },
+
+  [MSG.GRANT_CONSENT]: async ({ granted }) => {
+    const settings = await saveSettings({
+      consentGranted: Boolean(granted),
+      consentAt: granted ? new Date().toISOString() : null,
+      // Withdrawing consent must also stop recording, not merely un-tick a box.
+      ...(granted ? {} : { trackingEnabled: false }),
+    });
+    await refreshIndicator();
+    return { consentGranted: settings.consentGranted };
+  },
+
+  [MSG.SAVE_SETTINGS]: async (patch) => {
+    await saveSettings(patch);
+    // The heartbeat period may have changed; alarms are re-created rather than
+    // left running at the old interval until the next browser restart.
+    await scheduleAlarms();
+    await refreshIndicator();
+    return { saved: true };
+  },
+
+  [MSG.TEST_CONNECTION]: async () => {
+    const settings = await getSettings();
+    return api.me(settings);
+  },
+
+  [MSG.EXPORT_DATA]: async () => {
+    const settings = await getSettings();
+    return api.export(settings);
+  },
+
+  [MSG.WIPE_REMOTE]: async () => {
+    const settings = await getSettings();
+    const result = await api.wipe(settings);
+    // Also drop anything still spooled locally, or the next sync would
+    // immediately repopulate what the user just deleted.
+    await clearOutbox();
+    await clearFrames();
+    return result;
   },
 
   [MSG.SYNC_NOW]: async () => syncAll(),
