@@ -1,6 +1,7 @@
 import { EVENT_TYPES } from '../shared/constants.js';
 import { getSettings, getSessionState, setSessionState, isTrackingActive } from '../shared/settings.js';
 import { getDomain, isTrackableUrl, stripSensitiveParts } from '../shared/urls.js';
+import { isDenied } from '../shared/privacy.js';
 import { enqueueEvent } from './outbox.js';
 import { ensureSession } from './state.js';
 
@@ -29,6 +30,19 @@ function buildEvent({ type, url, title, tabId, durationMs, metrics, sessionId })
 export async function recordEvent(fields) {
   const settings = await getSettings();
   if (!isTrackingActive(settings)) return null;
+
+  // A denied page is invisible to the agent entirely — not just unscreenshotted.
+  // Recording that you visited a clinic's booking page at 2am is itself the
+  // sensitive fact, so the domain never reaches the outbox either.
+  if (
+    fields.url &&
+    isDenied(fields.url, settings.denylist, {
+      useDefaults: settings.useDefaultDenylist,
+      blockSensitivePaths: settings.blockSensitivePaths,
+    })
+  ) {
+    return null;
+  }
 
   const sessionId = await ensureSession();
   const event = buildEvent({ ...fields, sessionId });
