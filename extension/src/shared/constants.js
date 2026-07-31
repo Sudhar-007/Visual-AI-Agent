@@ -11,6 +11,7 @@ export const MSG = {
   TEST_CONNECTION: 'test-connection',
   EXPORT_DATA: 'export-data',
   WIPE_REMOTE: 'wipe-remote',
+  OPEN_DASHBOARD: 'open-dashboard',
 };
 
 export const STORAGE_KEYS = {

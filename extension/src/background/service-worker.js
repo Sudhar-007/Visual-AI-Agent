@@ -162,6 +162,23 @@ const handlers = {
     return result;
   },
 
+  /**
+   * Opens the dashboard with the device token in the URL *fragment*.
+   *
+   * A fragment is never sent to the server, so the token does not land in an
+   * access log; the dashboard immediately strips it from the address bar. The
+   * worker builds this URL because it is the only context holding the real
+   * token — no UI page ever receives it.
+   */
+  [MSG.OPEN_DASHBOARD]: async () => {
+    const settings = await getSettings();
+    if (!settings.serverUrl || !settings.token) throw new Error('Not connected to a server yet');
+
+    const base = settings.serverUrl.replace(/\/+$/, '');
+    await chrome.tabs.create({ url: `${base}/#token=${encodeURIComponent(settings.token)}` });
+    return { opened: true };
+  },
+
   [MSG.SYNC_NOW]: async () => syncAll(),
 
   [MSG.CAPTURE_NOW]: async () => captureFrame('manual'),
