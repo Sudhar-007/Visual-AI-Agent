@@ -46,8 +46,6 @@ function render(status) {
   $('capture-mode').textContent =
     settings.captureMode === 'metadata' ? 'Metadata' : 'Screenshots';
   $('capture-btn').disabled = !active || settings.captureMode === 'metadata';
-
-  $('dashboard-btn').dataset.url = settings.serverUrl;
 }
 
 async function refresh() {
@@ -133,9 +131,13 @@ $('sync-btn').addEventListener('click', async () => {
   }
 });
 
-$('dashboard-btn').addEventListener('click', () => {
-  const url = $('dashboard-btn').dataset.url;
-  if (url) chrome.tabs.create({ url });
+$('dashboard-btn').addEventListener('click', async () => {
+  showError('action-error', '');
+  try {
+    await send(MSG.OPEN_DASHBOARD);
+  } catch (err) {
+    showError('action-error', err.message);
+  }
 });
 
 $('options-btn').addEventListener('click', () => {
