@@ -24,6 +24,13 @@
   box-sizing: border-box;
 }
 
+/* `.panel` sets `display: flex`, which outranks the UA stylesheet's
+   `display: none` for [hidden] — without this the enroll and main panels both
+   render at once. */
+[hidden] {
+  display: none !important;
+}
+
 body {
   width: 320px;
   margin: 0;
