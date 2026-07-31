@@ -7,6 +7,9 @@ export const MSG = {
   SYNC_NOW: 'sync-now',
   INTERACTION: 'interaction',
   GRANT_CONSENT: 'grant-consent',
+  SAVE_SETTINGS: 'save-settings',
+  TEST_CONNECTION: 'test-connection',
+  EXPORT_DATA: 'export-data',
   WIPE_REMOTE: 'wipe-remote',
 };
 
@@ -68,7 +71,10 @@ export const DEFAULT_SETTINGS = {
 
   idleSeconds: 60,
 
+  // User-added rules, on top of the shipped defaults in shared/privacy.js.
   denylist: [],
+  useDefaultDenylist: true,
+  blockSensitivePaths: true,
 };
 
 export const CATEGORY_COLORS = {

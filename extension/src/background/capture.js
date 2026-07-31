@@ -1,6 +1,7 @@
 import { computeDhash, hammingDistance, HASH_WIDTH, HASH_HEIGHT } from '../shared/dhash.js';
 import { getSettings, getSessionState, setSessionState, isTrackingActive } from '../shared/settings.js';
 import { getDomain, isTrackableUrl, stripSensitiveParts } from '../shared/urls.js';
+import { evaluateUrl } from '../shared/privacy.js';
 import { enqueueFrame } from './frame-queue.js';
 import { ensureSession } from './state.js';
 
@@ -14,13 +15,20 @@ function bytesToBase64(bytes) {
   return btoa(binary);
 }
 
-async function activeCapturableTab() {
+async function activeCapturableTab(settings) {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (!tab) return null;
 
   // Hard rule, checked before anything is read: incognito is never captured.
   if (tab.incognito) return null;
   if (!isTrackableUrl(tab.url)) return null;
+
+  // Denied pages are skipped before a single pixel is read.
+  const verdict = evaluateUrl(tab.url, settings.denylist, {
+    useDefaults: settings.useDefaultDenylist,
+    blockSensitivePaths: settings.blockSensitivePaths,
+  });
+  if (verdict.denied) return null;
 
   return tab;
 }
@@ -98,7 +106,7 @@ export async function captureFrame(reason = 'manual') {
   const gate = await shouldCapture(settings, state);
   if (!gate.ok) return { captured: false, reason: gate.reason };
 
-  const tab = await activeCapturableTab();
+  const tab = await activeCapturableTab(settings);
   if (!tab) return { captured: false, reason: 'no_capturable_tab' };
 
   let dataUrl;

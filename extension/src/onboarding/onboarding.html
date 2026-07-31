@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Set up Visual AI Agent</title>
+    <link rel="stylesheet" href="../shared/ui.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="brand">
+        <img src="../../icons/icon-48.png" alt="" />
+        <div>
+          <h1>Visual AI Agent</h1>
+          <p>Before anything is recorded, here is exactly what this does.</p>
+        </div>
+      </div>
+
+      <section class="card">
+        <h2>What gets collected</h2>
+        <p>Only while recording is switched on, and only on pages you have not excluded.</p>
+        <ul class="list">
+          <li><span class="tick">✓</span><span>Screenshots of the visible area of your active tab, downscaled before they leave the browser.</span></li>
+          <li><span class="tick">✓</span><span>The page address without its query string — <code>example.com/docs/page</code>, never <code>?q=your+search</code>.</span></li>
+          <li><span class="tick">✓</span><span>The page title, and how long the tab held your attention.</span></li>
+          <li><span class="tick">✓</span><span>Counts of clicks, key presses, and how far you scrolled.</span></li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>What is never collected</h2>
+        <ul class="list">
+          <li><span class="cross">✕</span><span><strong>What you type.</strong> Key presses are counted, never read. The characters are never available to this extension.</span></li>
+          <li><span class="cross">✕</span><span><strong>Page content, form fields, or passwords.</strong> The content script only touches the page title and scroll position.</span></li>
+          <li><span class="cross">✕</span><span><strong>Incognito windows.</strong> Checked before a single pixel is read.</span></li>
+          <li><span class="cross">✕</span><span><strong>Banking, health, and login pages.</strong> A default block list ships enabled, and you can extend it.</span></li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Where it goes</h2>
+        <p>
+          To a server you run. The default is <code>http://localhost:8080</code> on this machine — your
+          own Postgres database and your own disk. Screenshots are sent to Google's Gemini API for
+          analysis only if you configure a key on the server; without one, everything stays local.
+        </p>
+        <p class="note">
+          You can pause at any time from the toolbar, export everything as JSON, or delete all of it
+          with one button. While recording, the toolbar icon shows a red <strong>REC</strong> badge —
+          this extension is never capturing invisibly.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Connect and consent</h2>
+        <div class="field">
+          <label for="server-url">Agent server URL</label>
+          <input id="server-url" type="url" value="http://localhost:8080" spellcheck="false" />
+          <span class="help">Start it with <code>npm run dev</code> in the <code>server/</code> folder.</span>
+        </div>
+        <div class="field">
+          <label for="device-name">Name for this browser</label>
+          <input id="device-name" type="text" value="Chrome" spellcheck="false" />
+        </div>
+
+        <label class="check">
+          <input type="checkbox" id="consent-check" />
+          <span>I understand what is collected and I want this browser to record my activity.</span>
+        </label>
+
+        <div class="actions">
+          <button class="primary" id="finish-btn" disabled>Connect and start recording</button>
+          <button id="later-btn">Set up later</button>
+        </div>
+        <p class="status-line" id="status"></p>
+      </section>
+    </div>
+
+    <script type="module" src="onboarding.js"></script>
+  </body>
+</html>

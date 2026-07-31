@@ -138,4 +138,8 @@ $('dashboard-btn').addEventListener('click', () => {
   if (url) chrome.tabs.create({ url });
 });
 
+$('options-btn').addEventListener('click', () => {
+  chrome.runtime.openOptionsPage();
+});
+
 refresh();
