@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: visual-agent-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: visual_agent
+      POSTGRES_PASSWORD: visual_agent
+      POSTGRES_DB: visual_agent
+    # Mapped to 5433 so it does not collide with a Postgres already running on 5432.
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U visual_agent -d visual_agent"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  pgdata:
